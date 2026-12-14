@@ -5,6 +5,9 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.Map;
 
+import dev.lieno.handlers.ClientHandler;
+import dev.lieno.handlers.FileHandler;
+
 public class Main {
 
     private static final int SERVER_PORT = 3000;

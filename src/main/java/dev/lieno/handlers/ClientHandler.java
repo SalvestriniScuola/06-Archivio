@@ -1,4 +1,4 @@
-package dev.lieno;
+package dev.lieno.handlers;
 
 import java.io.BufferedReader;
 import java.io.FileNotFoundException;
@@ -8,6 +8,9 @@ import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+
+import dev.lieno.Response;
+import dev.lieno.StatusCode;
 
 public class ClientHandler implements Runnable {
 
