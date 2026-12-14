@@ -9,7 +9,8 @@ public class Main {
 
     private static final int SERVER_PORT = 3000;
     private static final String FILE_FOLDER_PATH = "documenti";
-    private static final Map<String, String> ALLOWED_EXTENTIONS_MAP = Map.of("txt", "text/plain; charset=utf-8", "md", "text/markdown; charset=utf-8", "csv", "text/csv; charset=utf-8");
+    public static final Map<String, String> ALLOWED_EXTENTIONS_MAP = Map.of("txt", "text/plain; charset=utf-8", "md", "text/markdown; charset=utf-8", "csv", "text/csv; charset=utf-8");
+
 
     public static void main(String[] args) {
 
@@ -17,11 +18,18 @@ public class Main {
             
             while(true) {
                 Socket clientSocket = serverSocket.accept();
-                new Thread(new ClientHandler(clientSocket, FILE_FOLDER_PATH, ALLOWED_EXTENTIONS_MAP), "client-" + clientSocket.getRemoteSocketAddress()).start();
+
+                
+
+                new Thread(new ClientHandler(clientSocket, new FileHandler(FILE_FOLDER_PATH)), "client-" + clientSocket.getRemoteSocketAddress()).start();
             }
 
         } catch(IOException e) {
             e.printStackTrace();
         }  
+    }
+
+    public static Map<String, String> getAllowedExtentions() {
+        return ALLOWED_EXTENTIONS_MAP;
     }
 }

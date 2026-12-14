@@ -1,28 +1,22 @@
 package dev.lieno;
 
 import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileReader;
-import java.io.FilenameFilter;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.util.Map;
 
 public class ClientHandler implements Runnable {
 
     private final Socket socket;
-    private final File fileFolder;
-    private final Map<String, String> allowedExtentions;
+    private final FileHandler file_handler;
 
-    public ClientHandler(Socket clientSocket, String fileFolder, Map<String, String> allowedExtentions) {
+    public ClientHandler(Socket clientSocket, FileHandler file_handler) {
         this.socket = clientSocket;
-        this.fileFolder = new File(fileFolder);
-        this.allowedExtentions = allowedExtentions;
+        this.file_handler = file_handler;
     }
 
     @Override
@@ -35,6 +29,7 @@ public class ClientHandler implements Runnable {
             
             while (socket != null) {
                 String input = socketIn.readLine();
+                Response response = new Response();
                 
                 if(input == null)
                     continue;
@@ -45,33 +40,35 @@ public class ClientHandler implements Runnable {
                     if(input.equals("QUIT"))
                         socket.close();
                     else
-                        socketOut.println("ERR SYNTAX");
+                        response.setStatusCode(StatusCode.BAD_REQUEST);
                 } else {
 
                     switch (input.split(" ")[0]) {
                         case "LEGGI":
-                            if(input.split(" ")[1].contains(".")) {
-                                socketOut.println("ERR SYNTAX");
-                                break;
-                            }                            
 
-                            String fileName = findFile(input.split(" ")[1]);
+                            String file = input.split(" ")[1];
 
-                            if(fileName.equals("ERR NOTFOUND")) {
-                                socketOut.println(fileName);
+                            if(file.contains(".")) {
+                                response.setStatusCode(StatusCode.BAD_REQUEST, "Il file non deve contenere un estenzione.");
                                 break;
                             }
-
-                            socketOut.println(readFile(fileName));
-                        
+                                                        
+                            try {
+                                response.setBody(file_handler.readFile(file));
+                                response.setContentType(file_handler.getFileType(file));
+                            } catch(FileNotFoundException e) {
+                                response.setStatusCode(StatusCode.NOT_FOUND, "Il file \"" + file + "\" non esiste.");
+                            }
+                           
                             break;
                     
                         default:
-
-                            socketOut.println("ERR UNKNOWNCMD");
+                            response.setStatusCode(StatusCode.NOT_IMPLEMENTED);
                             break;
                     }
                 }
+
+                socketOut.println(response.generate());
             }
 
 
@@ -79,46 +76,4 @@ public class ClientHandler implements Runnable {
             e.printStackTrace();
         }
     }
-
-    private String findFile(String input) {
-        for (String extention: allowedExtentions.keySet()) {
-            File file = new File(fileFolder, (input + "." + extention) );
-
-            if(file.exists())
-                return input + "." + extention;
-        }
-
-        return "ERR NOTFOUND";
-    }
-
-    private String readFile(String fileName) {
-
-        String[] fileNameParts = fileName.split("\\.");
-        
-        File file = new File(fileFolder, fileName);
-        String result =  "";
-
-        try (
-            BufferedReader fileReader = new BufferedReader(new FileReader(file));
-        ) {
-            byte[] dati = Files.readAllBytes(file.toPath());
-            String line = fileReader.readLine();
-            result = "OK FILE \nContent-Type: " + allowedExtentions.get(fileNameParts[fileNameParts.length - 1]) + "\nContent-Length: " + dati.length +  "\n\n";
-
-            while (line != null) {
-                result += line + "\n";
-
-                line = fileReader.readLine();
-            }
-
-        } catch(IOException e) {
-            e.printStackTrace();
-        }
-
-        return result;
-
-    }
 }
-
-
-
